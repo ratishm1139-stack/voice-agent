@@ -19,4 +19,4 @@ Run `node --test conversation.test.js`. Six mocked tests passed on Node 24 in th
 - Do not expose this prototype publicly without a separate security and privacy review.
 
 ## AI handoff
-Read `AGENTS.md` and the role folders: `chatgpt/` plans, `antigravity/` implements, `claude/` verifies. `CURRENT.md` in each folder is the handoff, not an automatic trigger. Pulling alone does not make an assistant read or act; open the repo in the relevant tool and direct it to its file.
+Read [AGENTS.md](./AGENTS.md) and the role folders: `chatgpt/` plans, `antigravity/` implements, `claude/` verifies, and `shared/` is for any other AI. Before starting, each agent should inspect `git status`, safely sync with `origin/main` (`git fetch --prune` / `git pull --ff-only` if clean), and read all `CURRENT.md` files. After completing and testing work, update only your role's `CURRENT.md` (or `shared/CURRENT.md`), stage only intended files (never secrets, `.env`, recordings, or dependencies), and commit/push to `main` unless asked to keep changes local. `CURRENT.md` is a handoff, not an automatic trigger.
