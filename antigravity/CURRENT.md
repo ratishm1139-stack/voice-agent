@@ -1,14 +1,14 @@
 # Antigravity - implementation
-Updated 2026-12-30 | Base revision `344ac28` (`main`) | Status: implemented, awaiting Claude verification
+Updated 2026-12-30 | Status: implemented, awaiting Claude verification
 
-## Changes
-- [AGENTS.md](file:///c:/Users/HP/Downloads/kural-github-staging/AGENTS.md), [.agent/rules/kural.md](file:///c:/Users/HP/Downloads/kural-github-staging/.agent/rules/kural.md), [CLAUDE.md](file:///c:/Users/HP/Downloads/kural-github-staging/CLAUDE.md), [README.md](file:///c:/Users/HP/Downloads/kural-github-staging/README.md), [shared/CURRENT.md](file:///c:/Users/HP/Downloads/kural-github-staging/shared/CURRENT.md): Documented the shared git sync/commit/push workflow and added `shared/CURRENT.md` for any AI outside the three named roles.
-- [conversation.js](file:///c:/Users/HP/Downloads/kural-github-staging/conversation.js): Refined `buildSystemPrompt()` to sound warmer and more human in Tamil, English, and natural Tamil-English mixing; explicitly prohibited numbered lists (`1, 2`) and bullet points in favor of natural spoken sentences; added light guardrails to allow brief social greetings/clarifications while gently redirecting unrelated conversation; preserved multi-turn context, Simran TTS/STT integration in `server.js`, and strict demo-catalogue honesty rules.
-- [conversation.test.js](file:///c:/Users/HP/Downloads/kural-github-staging/conversation.test.js): Added 3 focused mocked tests covering natural spoken choices without numbered lists, off-topic redirection with multi-turn context preserved, and empty LLM response failure handling.
+## Completed
+- Cost controls: [tts-cache.js](../tts-cache.js) (`TtsCache`), [conversation.js](../conversation.js) (`MAX_HISTORY_MESSAGES = 12`, `max_tokens = 220`), [server.js](../server.js) (`createApp`, `5 MB` upload cap, `512`-byte min audio check, early `loadLlmConfig()`, `TtsCache` integration, `finally` cleanup), [public/index.html](../public/index.html) (`isSending` guard, `30s` max recording, `1024`-byte min payload check).
+- Tests: [server.test.js](../server.test.js) (7 mocked HTTP route tests) + [conversation.test.js](../conversation.test.js) (11 mocked tests) — 18/18 passed on Node `v24.14.0`.
+- Docs: [COST_AND_EVAL.md](../COST_AND_EVAL.md) and [README.md](../README.md).
+- Prior work: Refined [conversation.js](../conversation.js) prompt/guardrails (natural Tamil/English/Tanglish, no numbered lists, off-topic redirection) and documented shared git workflow in [AGENTS.md](../AGENTS.md).
+- Untested: Live STT/LLM/TTS calls, browser mic/playback audibility (two live voice turns completed without visible errors, but audibility and cache hit rates remain unverified).
 
-## Verification
-- `node --test conversation.test.js` on Node `v24.14.0`: 9/9 passed (mocked `fetch`, no live APIs called).
-- Not tested: live STT, live LLM responses, Simran TTS audio playback, browser microphone flow, and `server.js` HTTP endpoints.
-
-## Handoff
-Next: Claude for independent verification of the prompt changes, test suite, and live/browser voice behavior when authorized.
+## Assigned Task (Next)
+- **Deliverables**: Investigate and implement measured cost savings (e.g., conservative acoustic silence/VAD gating if safe, or prompt-token trimming) with mock-only unit/HTTP tests, and address open findings from [claude/CURRENT.md](../claude/CURRENT.md).
+- **Dependencies**: ChatGPT's evaluation criteria and updated pricing check; Claude's review of current cost controls.
+- **Acceptance criteria**: All mocked tests pass; Simran (`bulbul:v3`), STT (`saaras:v4`), and honest demo limits preserved; no `.env` or live API calls in tests.

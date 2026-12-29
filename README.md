@@ -15,6 +15,7 @@ Run `node --test conversation.test.js`. Six mocked tests passed on Node 24 in th
 - `public/index.html`: browser UI; `server.js`: speech pipeline and sessions.
 - `conversation.js`: LLM prompt, bounded history and API call; `conversation.test.js`: mocked tests.
 - `stores.json`: fictional demo catalog. `store-assistant.js` is retained from the earlier scripted flow; the current server uses `conversation.js`.
+- [COST_AND_EVAL.md](./COST_AND_EVAL.md): implemented cost controls, Sarvam pricing reference, per-turn cost formula, and local-model evaluation plan.
 - No real store search, stock, order or delivery integration is established. Do not present demo data as live. Session history is in memory and not durable.
 - Do not expose this prototype publicly without a separate security and privacy review.
 

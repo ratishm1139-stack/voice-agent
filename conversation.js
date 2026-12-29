@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 const stores = JSON.parse(readFileSync(new URL('./stores.json', import.meta.url), 'utf8'));
-const MAX_HISTORY_MESSAGES = 20;
+const MAX_HISTORY_MESSAGES = 12;
+const MAX_OUTPUT_TOKENS = 220;
 
 export function detectLanguage(text = '') {
   if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN';
@@ -87,6 +88,7 @@ export async function generateReply({
       model: llmConfig.model,
       messages,
       temperature: 0.7,
+      max_tokens: MAX_OUTPUT_TOKENS,
     }),
   });
 

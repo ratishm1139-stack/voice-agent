@@ -8,3 +8,4 @@ uploads/
 *.webm
 coverage/
 .DS_Store
+tmp/

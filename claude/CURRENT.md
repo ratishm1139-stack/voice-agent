@@ -1,16 +1,17 @@
 # Claude - verification queue
-Updated 2026-12-30 | Reviewed revision 40afc53 | Status: FIXES STILL NEEDED; live voice flow NOT RUN
+Updated 2026-12-30 | Status: awaiting independent verification of cost-control & doc changes; prior findings still open
 
-## Recheck of 344ac28 (Antigravity prompt and tests)
-- `node --test conversation.test.js`: 9/9 pass (Node 22.24.0, mocked).
-- Prompt diff keeps the demo-catalogue honesty rules. No code change to server.js, the UI or .gitignore since 891f53b, so findings 1-15 below remain OPEN. conversation.js line numbers in them moved by about 6.
-- R1 (Low, test strength) conversation.test.js, off-topic test: the reply is hard-coded in the mock, so it cannot show the model redirects or avoids lists. With history removed from the request (temporary copy), this test still passed; only the older multi-turn test failed.
-- R2 (Low) The "no numbered lists" rule is prompt-only; nothing enforces it on model output. Real model behaviour NOT RUN.
-- R3 (Low) README.md "Verify" still says six tests.
-- R4 (Low) antigravity/CURRENT.md links to local `c:/Users/...` paths (broken for others, exposes a local user name) and still says changes are uncommitted.
-- Pattern scan of the fetched history and tracked file names found no keys, `.env` or recordings.
+## Assigned Task (Current)
+- **Deliverables**: Independently review correctness, risks, and cost savings of [tts-cache.js](../tts-cache.js), [server.js](../server.js), [conversation.js](../conversation.js), [public/index.html](../public/index.html), and [COST_AND_EVAL.md](../COST_AND_EVAL.md). Run `node --test conversation.test.js server.test.js`.
+- **Environment note**: `server.test.js` imports `server.js`, which imports `dotenv/config`; isolate tests from any real `.env` or credentials before running.
+- **Dependencies**: Antigravity's cost-control and documentation changes.
+- **Acceptance criteria**: Verify no silent voice substitution, no persistent personal audio caching, accurate cost-control claims (including that the `1024`-byte check is not silence detection), and reproducible test results recorded here. Note that two live voice turns completed without visible errors, but playback audibility and cache hit rates remain unverified.
 
-## Original review at 891f53b: checks run (Node 22.24.0, Linux)
+---
+
+# Prior Review (2026-12-30 | Reviewed revision 891f53b | Status: reviewed, FIXES NEEDED; live voice flow NOT RUN)
+
+## Checks run (Node 22.24.0, Linux)
 - `npm ci`: ok. multer 1.4.5-lts.2 prints a deprecation/vulnerability warning.
 - `node --test conversation.test.js`: 6/6 pass. These cover conversation.js only; server.js and the UI have no tests.
 - `npm audit --omit=dev`: 0 vulnerabilities reported.
@@ -39,5 +40,5 @@ Updated 2026-12-30 | Reviewed revision 40afc53 | Status: FIXES STILL NEEDED; liv
 ## Not run
 Real Sarvam/LLM calls, real microphone, Tamil and English multi-turn speech, Simran playback, browser refresh, the model's actual obedience to the honesty rules.
 
-## Handoff: Antigravity
+## Prior Handoff: Antigravity
 Fix 1-4 first (bind 127.0.0.1; clean up on every path and ignore `tmp/`; handle release before mic is ready; correct the page text), then 5-9. Add server tests. Then Claude reverifies.

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSystemPrompt, detectLanguage, generateReply } from './conversation.js';
+import { TtsCache } from './tts-cache.js';
 
 test('detectLanguage detects Tamil script and defaults to English', () => {
   assert.equal(detectLanguage('வணக்கம், பால் வேணும்'), 'ta-IN');
@@ -172,4 +173,51 @@ test('generateReply throws when LLM returns an empty response', async () => {
       }),
     /LLM returned an empty response/
   );
+});
+
+test('generateReply sets max_tokens and bounds history to 12 messages', async () => {
+  const bodies = [];
+  const mockFetch = async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ choices: [{ message: { content: 'Sure, Green Basket has milk.' } }] }),
+    };
+  };
+
+  const memory = {
+    history: Array.from({ length: 14 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'assistant',
+      content: `msg-${i}`,
+    })),
+  };
+
+  await generateReply({
+    userText: 'Check milk',
+    memory,
+    llmConfig: { apiUrl: 'https://mock-llm.local/v1/chat/completions', model: 'sarvam-105b' },
+    fetchFn: mockFetch,
+  });
+
+  assert.equal(bodies[0].max_tokens, 220);
+  assert.equal(bodies[0].messages.length, 14); // 1 system + 12 history + 1 user
+  assert.equal(memory.history.length, 12);
+});
+
+test('TtsCache reuses short replies, skips long text, and evicts oldest', () => {
+  const cache = new TtsCache({ maxEntries: 2, maxTextLength: 20 });
+  cache.set('en-IN', 'simran', 'Hi there', 'b64-1');
+  cache.set('en-IN', 'simran', 'Welcome', 'b64-2');
+  assert.equal(cache.get('en-IN', 'simran', 'Hi there'), 'b64-1');
+
+  // Adding a third entry evicts 'Welcome' because 'Hi there' was just accessed
+  cache.set('en-IN', 'simran', 'Bye', 'b64-3');
+  assert.equal(cache.get('en-IN', 'simran', 'Welcome'), null);
+  assert.equal(cache.get('en-IN', 'simran', 'Hi there'), 'b64-1');
+  assert.equal(cache.get('en-IN', 'simran', 'Bye'), 'b64-3');
+
+  // Long text is not cached
+  cache.set('en-IN', 'simran', 'This text is definitely longer than twenty chars', 'b64-long');
+  assert.equal(cache.get('en-IN', 'simran', 'This text is definitely longer than twenty chars'), null);
 });
