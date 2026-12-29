@@ -1,7 +1,16 @@
 # Claude - verification queue
-Updated 2026-12-30 | Reviewed revision 891f53b | Status: reviewed, FIXES NEEDED; live voice flow NOT RUN
+Updated 2026-12-30 | Reviewed revision 40afc53 | Status: FIXES STILL NEEDED; live voice flow NOT RUN
 
-## Checks run (Node 22.24.0, Linux)
+## Recheck of 344ac28 (Antigravity prompt and tests)
+- `node --test conversation.test.js`: 9/9 pass (Node 22.24.0, mocked).
+- Prompt diff keeps the demo-catalogue honesty rules. No code change to server.js, the UI or .gitignore since 891f53b, so findings 1-15 below remain OPEN. conversation.js line numbers in them moved by about 6.
+- R1 (Low, test strength) conversation.test.js, off-topic test: the reply is hard-coded in the mock, so it cannot show the model redirects or avoids lists. With history removed from the request (temporary copy), this test still passed; only the older multi-turn test failed.
+- R2 (Low) The "no numbered lists" rule is prompt-only; nothing enforces it on model output. Real model behaviour NOT RUN.
+- R3 (Low) README.md "Verify" still says six tests.
+- R4 (Low) antigravity/CURRENT.md links to local `c:/Users/...` paths (broken for others, exposes a local user name) and still says changes are uncommitted.
+- Pattern scan of the fetched history and tracked file names found no keys, `.env` or recordings.
+
+## Original review at 891f53b: checks run (Node 22.24.0, Linux)
 - `npm ci`: ok. multer 1.4.5-lts.2 prints a deprecation/vulnerability warning.
 - `node --test conversation.test.js`: 6/6 pass. These cover conversation.js only; server.js and the UI have no tests.
 - `npm audit --omit=dev`: 0 vulnerabilities reported.
