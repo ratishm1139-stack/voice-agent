@@ -112,3 +112,64 @@ test('generateReply surfaces LLM HTTP errors', async () => {
     /LLM request failed \(401\): Invalid API key/
   );
 });
+
+test('buildSystemPrompt enforces natural spoken choices without numbered lists and light guardrails', () => {
+  const prompt = buildSystemPrompt();
+  assert.match(prompt, /NEVER use numbered lists/i);
+  assert.match(prompt, /Present options naturally in sentences/i);
+  assert.match(prompt, /mixes Tamil and English/i);
+  assert.match(prompt, /gently redirect unrelated or off-topic/i);
+  assert.match(prompt, /brief social greetings/i);
+});
+
+test('generateReply handles off-topic redirection while preserving multi-turn context', async () => {
+  const mockFetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.match(body.messages[0].content, /gently redirect unrelated or off-topic/i);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content:
+                'Haha, I wish I knew! By the way, I can help you check our demo stores like Green Basket, Daily Mart, or Fresh Corner.',
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const memory = { history: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hey! How can I help?' }] };
+  const reply = await generateReply({
+    userText: 'Who won the cricket match yesterday?',
+    memory,
+    llmConfig: { apiUrl: 'https://mock-llm.local/v1/chat/completions', model: 'test-model' },
+    fetchFn: mockFetch,
+  });
+
+  assert.match(reply, /Green Basket, Daily Mart, or Fresh Corner/);
+  assert.doesNotMatch(reply, /(?:^|\n)\s*(?:\d+[.)]|[-*•])\s+/);
+  assert.equal(memory.history.length, 4);
+});
+
+test('generateReply throws when LLM returns an empty response', async () => {
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content: '   ' } }] }),
+  });
+
+  await assert.rejects(
+    () =>
+      generateReply({
+        userText: 'Hello',
+        memory: {},
+        llmConfig: { apiUrl: 'https://mock-llm.local/v1/chat/completions', model: 'm' },
+        fetchFn: mockFetch,
+      }),
+    /LLM returned an empty response/
+  );
+});

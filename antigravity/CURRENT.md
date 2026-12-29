@@ -1,8 +1,13 @@
 # Antigravity - implementation
-Updated 2026-12-29 | Experimental snapshot, awaiting review
+Updated 2026-12-30 | Base revision `891f53b` (local uncommitted changes) | Status: implemented, awaiting Claude verification
 
-Read AGENTS.md, the plan and verification handoff. Implement user-approved scope and preserve unrelated work.
+## Changes
+- [conversation.js](file:///c:/Users/HP/Downloads/kural-github-staging/conversation.js): Refined `buildSystemPrompt()` to sound warmer and more human in Tamil, English, and natural Tamil-English mixing; explicitly prohibited numbered lists (`1, 2`) and bullet points in favor of natural spoken sentences; added light guardrails to allow brief social greetings/clarifications while gently redirecting unrelated conversation; preserved multi-turn context, Simran TTS/STT integration in `server.js`, and strict demo-catalogue honesty rules.
+- [conversation.test.js](file:///c:/Users/HP/Downloads/kural-github-staging/conversation.test.js): Added 3 focused mocked tests covering natural spoken choices without numbered lists, off-topic redirection with multi-turn context preserved, and empty LLM response failure handling.
 
-This snapshot includes generative code from the Antigravity working copy, whose IDE review was pending. Six mocked tests passed on Node 24; live voice and browser integration were not tested.
+## Verification
+- `node --test conversation.test.js` on Node `v24.14.0`: 9/9 passed (mocked `fetch`, no live APIs called).
+- Not tested: live STT, live LLM responses, Simran TTS audio playback, browser microphone flow, and `server.js` HTTP endpoints.
 
-Next: fix confirmed verification findings, add regression tests, preserve Simran and honest demo limits. Record changed files, commands, results, risks and revision here; hand off to Claude for independent verification.
+## Handoff
+Next: Claude for independent verification of the prompt changes, test suite, and live/browser voice behavior when authorized.
