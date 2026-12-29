@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+uploads/
+*.log
+*.wav
+*.webm
+coverage/
+.DS_Store

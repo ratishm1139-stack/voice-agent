@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSystemPrompt, detectLanguage, generateReply } from './conversation.js';
+
+test('detectLanguage detects Tamil script and defaults to English', () => {
+  assert.equal(detectLanguage('வணக்கம், பால் வேணும்'), 'ta-IN');
+  assert.equal(detectLanguage('Hello, I need milk'), 'en-IN');
+});
+
+test('buildSystemPrompt includes demo stores and honesty rules', () => {
+  const prompt = buildSystemPrompt();
+  assert.match(prompt, /Green Basket/);
+  assert.match(prompt, /Daily Mart/);
+  assert.match(prompt, /Fresh Corner/);
+  assert.match(prompt, /Do NOT invent live inventory/i);
+  assert.match(prompt, /Do NOT pretend a live store search succeeded/i);
+});
+
+test('generateReply remembers context across turns using mocked fetch', async () => {
+  const calls = [];
+  const mockFetch = async (url, options) => {
+    calls.push({ url, options, body: JSON.parse(options.body) });
+    const turn = calls.length;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content:
+                turn === 1
+                  ? 'ஹாய்! டெமோ லிஸ்ட்ல பால் இருக்கு. எந்த ஸ்டோர் வேணும்?'
+                  : 'சரி, Green Basket டெமோ ஸ்டோர்ல பால் லிஸ்ட்ல இருக்கு.',
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const memory = {};
+  const llmConfig = {
+    apiUrl: 'https://mock-llm.local/v1/chat/completions',
+    apiKey: 'test-key',
+    model: 'test-model',
+  };
+
+  const reply1 = await generateReply({
+    userText: 'பால் வேணும்',
+    memory,
+    llmConfig,
+    fetchFn: mockFetch,
+  });
+  assert.match(reply1, /பால்/);
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer test-key');
+  assert.equal(calls[0].body.messages.length, 2); // system + user
+
+  const reply2 = await generateReply({
+    userText: 'Green Basket',
+    memory,
+    llmConfig,
+    fetchFn: mockFetch,
+  });
+  assert.match(reply2, /Green Basket/);
+  assert.equal(calls[1].body.messages.length, 4); // system + turn1 user + turn1 assistant + turn2 user
+  assert.equal(memory.history.length, 4);
+});
+
+test('generateReply handles empty input without calling LLM', async () => {
+  let called = false;
+  const reply = await generateReply({
+    userText: '   ',
+    memory: { tamil: true },
+    llmConfig: { apiUrl: 'https://mock-llm.local/v1/chat/completions', model: 'test-model' },
+    fetchFn: async () => {
+      called = true;
+      throw new Error('Should not be called');
+    },
+  });
+  assert.equal(called, false);
+  assert.match(reply, /சாரி/);
+});
+
+test('generateReply throws when LLM config is missing', async () => {
+  await assert.rejects(
+    () =>
+      generateReply({
+        userText: 'Hello',
+        memory: {},
+        llmConfig: { apiUrl: '', apiKey: '', model: '' },
+      }),
+    /Set LLM_API_URL and LLM_MODEL/
+  );
+});
+
+test('generateReply surfaces LLM HTTP errors', async () => {
+  const mockFetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ error: { message: 'Invalid API key' } }),
+  });
+
+  await assert.rejects(
+    () =>
+      generateReply({
+        userText: 'Hello',
+        memory: {},
+        llmConfig: { apiUrl: 'https://mock-llm.local/v1/chat/completions', apiKey: 'bad', model: 'm' },
+        fetchFn: mockFetch,
+      }),
+    /LLM request failed \(401\): Invalid API key/
+  );
+});
